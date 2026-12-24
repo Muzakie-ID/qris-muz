@@ -21,6 +21,7 @@ import {
   updateTelegram,
   retryWebhookDelivery,
   revokeApiKey,
+  rotateWebhookSecret,
   revokeDevice,
   sendDeviceCommand,
   testParser,
@@ -137,6 +138,16 @@ export async function createApiKeyAction(_: ActionResult, form: FormData) {
   return run("/proyek", async () => {
     const k = await createApiKey(required(form, "project_id", "Proyek"));
     return { secret: { label: "API key", value: k.api_key } };
+  });
+}
+
+export async function rotateWebhookSecretAction(_: ActionResult, form: FormData) {
+  return run("/proyek", async () => {
+    const p = await rotateWebhookSecret(required(form, "project_id", "Proyek"));
+    return {
+      message: `Secret lama ${p.name} sudah tidak berlaku. Pasang yang baru di server proyek.`,
+      secret: { label: "Webhook secret baru", value: p.webhook_secret },
+    };
   });
 }
 

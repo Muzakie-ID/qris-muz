@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AlertsService } from '../alerts/alerts.service';
-import { NotifierService } from '../alerts/notifier.service';
+import { esc, NotifierService } from '../alerts/notifier.service';
 import { AuditService } from '../common/audit.service';
 import { DeviceCommandDto, PairingTokenDto } from '../devices/devices.dto';
 import { DevicesService } from '../devices/devices.service';
@@ -246,6 +246,26 @@ export class AdminController {
     });
     await this.audit.log('project.updated', id, { ...dto });
     return projectView(p);
+  }
+
+  /**
+   * Membuat webhook secret baru. Secret lama langsung tidak berlaku, jadi webhook berikutnya
+   * ditolak server proyek sampai secret baru dipasang di sana. Pengiriman yang gagal dicoba
+   * ulang sampai ±24 jam, dan percobaan ulang memakai secret yang berlaku saat itu.
+   */
+  @Post('projects/:id/webhook-secret')
+  @HttpCode(200)
+  async rotateWebhookSecret(@Param('id') id: string) {
+    const { project, webhookSecret } =
+      await this.projects.rotateWebhookSecret(id);
+    await this.audit.log('project.webhook_secret_rotated', id, {
+      name: project.name,
+    });
+    await this.notifier.notify(
+      'security',
+      `🔐 <b>Webhook secret diganti</b> untuk proyek ${esc(project.name)}.\nPasang secret baru di server proyek. Webhook yang gagal sementara dicoba ulang sampai ±24 jam.`,
+    );
+    return { ...projectView(project), webhook_secret: webhookSecret };
   }
 
   /** api_key hanya ditampilkan sekali di respons ini. */

@@ -7,6 +7,7 @@ import type { App } from 'supertest/types';
 import { randomToken } from '../src/common/crypto';
 import { DB, type Db } from '../src/db/db.module';
 import {
+  auditLogs,
   paymentEvents,
   transactions,
   webhookDeliveries,
@@ -919,6 +920,58 @@ describe('Gateway (e2e)', () => {
       expect((unparsed.body as { total: number }).total).toBe(
         (unparsed.body as { counts: { UNPARSED: number } }).counts.UNPARSED,
       );
+    });
+  });
+
+  describe('webhook secret', () => {
+    it('bisa dibuat ulang, dan webhook berikutnya memakai secret baru', async () => {
+      const lama = webhookSecret;
+      const res = await admin(
+        'post',
+        `/admin/projects/${projectId}/webhook-secret`,
+      ).expect(200);
+      const baru = (res.body as { webhook_secret: string }).webhook_secret;
+      expect(baru).toMatch(/^whsec_/);
+      expect(baru).not.toBe(lama);
+
+      received.length = 0;
+      const t = await createTx({ amount: 61000, merchant_ref: 'ORDER-ROTASI' });
+      await deviceCall('post', '/device/events', {
+        events: [danaPaid(t.final_amount)],
+      }).expect(200);
+      expect(await statusOf(t.id)).toBe('PAID');
+      await app.get(WebhooksService).dispatchDue();
+
+      const hit = received.find(
+        (r) =>
+          (JSON.parse(r.body) as { data: { id: string } }).data.id === t.id,
+      );
+      expect(hit).toBeDefined();
+      const ts = hit!.headers['x-timestamp'] as string;
+      expect(hit!.headers['x-signature']).toBe(
+        signWebhook(baru, ts, hit!.body),
+      );
+      expect(hit!.headers['x-signature']).not.toBe(
+        signWebhook(lama, ts, hit!.body),
+      );
+      // Test setelah ini memakai secret yang sedang berlaku.
+      webhookSecret = baru;
+    });
+
+    it('tercatat di audit log; proyek tak dikenal menjawab 404', async () => {
+      const log = await db
+        .select()
+        .from(auditLogs)
+        .where(eq(auditLogs.action, 'project.webhook_secret_rotated'));
+      expect(log.length).toBeGreaterThanOrEqual(1);
+      await admin('post', '/admin/projects/prj_tidakada/webhook-secret').expect(
+        404,
+      );
+    });
+
+    it('secret tidak pernah ikut di daftar proyek', async () => {
+      const list = await admin('get', '/admin/projects').expect(200);
+      expect(JSON.stringify(list.body)).not.toContain('whsec_');
     });
   });
 

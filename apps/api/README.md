@@ -138,6 +138,7 @@ Untuk dashboard web:
 | GET | `/admin/dashboard` | Ringkasan 24 jam / 7 hari / 30 hari (dan periode sebelumnya), tagihan menunggu, status 7 hari, 5 pembayaran terbaru, pendapatan 12 bulan (WIB), status listener, jumlah notifikasi tak terbaca/tak cocok |
 | GET | `/admin/transactions` | `?status=&q=&project_id=&page=&per_page=` (maks 100). `q` mencari ref order, nominal akhir, atau ID. Berisi `counts` dan `sums` per status |
 | POST | `/admin/transactions/test` | `{ amount, project_id? }` → tagihan uji (`merchant_ref` `TEST-…`) di proyek pertama bila tidak disebut |
+| POST | `/admin/projects/:id/webhook-secret` | Membuat webhook secret baru; yang lama langsung tidak berlaku. Secret hanya ada di respons ini |
 | GET | `/admin/projects/:id/api-keys` | Daftar API key proyek: `prefix`, `last_used_at`, `revoked_at` (key asli tidak pernah ditampilkan lagi) |
 | GET | `/admin/devices` | `{ status, devices }`; tiap device berisi heartbeat, baterai, antrian, versi, aplikasi sumber, selisih jam, crash terakhir, perintah tertunda (tanpa secret) |
 | GET | `/admin/parsers` | Semua parser, urut prioritas |
