@@ -80,10 +80,25 @@ export default function DocsProyek() {
           { title: "Cabut key lama", body: <P>Request dengan key yang dicabut langsung ditolak (401).</P> },
         ]}
       />
+      <P>Bila key bocor, cabut segera lalu buat yang baru.</P>
+
+      <H2>Mengganti webhook secret</H2>
       <P>
-        Bila key bocor, cabut segera lalu buat yang baru. Webhook secret tidak bisa diganti dari dashboard; bila secret bocor, buat
-        proyek baru dan pindahkan integrasi ke proyek itu.
+        Tekan <strong>Webhook secret baru</strong> di kartu proyek. Secret lama langsung tidak berlaku, dan yang baru hanya
+        ditampilkan sekali, jadi salin sebelum menutup halaman.
       </P>
+      <Callout tone="tip" title="Tidak ada pembayaran yang hilang saat mengganti">
+        Di antara penggantian dan deploy, webhook ditandatangani secret baru sementara server proyek masih memakai yang lama,
+        jadi verifikasinya gagal dan proyek membalas 401. qrismuz memperlakukan itu seperti kegagalan biasa dan mencoba ulang 8
+        kali dalam ±24 jam, memakai secret yang berlaku saat itu. Selama secret baru terpasang dalam rentang tersebut, webhook
+        yang tertunda akan tetap masuk. Lewat dari itu, statusnya menjadi Gagal dan bisa dikirim ulang dari{" "}
+        <A href="/webhook">Log webhook</A>.
+      </Callout>
+      <Ul>
+        <li>Ganti secret bila bocor, misalnya ikut tersalin ke repositori publik atau catatan yang dibagikan.</li>
+        <li>Penggantian tercatat di audit log dan dikabarkan lewat Telegram (kategori Login dan akun terkunci).</li>
+        <li>Tagihan, API key, dan riwayat transaksi tidak terpengaruh.</li>
+      </Ul>
     </>
   );
 }

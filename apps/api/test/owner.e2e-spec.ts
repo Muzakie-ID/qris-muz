@@ -253,6 +253,23 @@ describe('Owner, 2FA, dan notifikasi (e2e)', () => {
       return sent.splice(0);
     };
 
+    /** Alarm pembayaran dikirim di luar siklus request, jadi tunggu barisnya benar-benar ada. */
+    const waitForNotification = async (category: string, timeoutMs = 5000) => {
+      const until = Date.now() + timeoutMs;
+      for (;;) {
+        const rows = await db
+          .select()
+          .from(notifications)
+          .where(eq(notifications.category, category));
+        if (rows.length) return rows;
+        if (Date.now() > until)
+          throw new Error(
+            `Notifikasi ${category} tidak muncul dalam ${timeoutMs} ms.`,
+          );
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
+
     beforeAll(async () => {
       token = ((await login()).body as { token: string }).token;
       await db.delete(notifications);
@@ -341,7 +358,7 @@ describe('Owner, 2FA, dan notifikasi (e2e)', () => {
       app
         .get(TransactionEvents)
         .emit({ transactionId: 'TXTEST', status: 'PAID' });
-      await new Promise((r) => setTimeout(r, 100));
+      await waitForNotification('payment');
       await flush();
       const [n] = await db
         .select()

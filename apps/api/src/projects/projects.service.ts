@@ -75,6 +75,21 @@ export class ProjectsService {
     return { project, webhookSecret };
   }
 
+  /**
+   * Membuat webhook secret baru untuk proyek. Secret lama langsung berhenti berlaku dan
+   * hanya dikembalikan sekali di sini, sama seperti saat proyek dibuat.
+   */
+  async rotateWebhookSecret(id: string) {
+    const webhookSecret = `whsec_${randomToken(24)}`;
+    const [project] = await this.db
+      .update(projects)
+      .set({ webhookSecretEnc: this.secrets.seal(webhookSecret) })
+      .where(eq(projects.id, id))
+      .returning();
+    if (!project) throw new NotFoundException('Proyek tidak ditemukan.');
+    return { project, webhookSecret };
+  }
+
   async update(id: string, input: Partial<CreateProjectInput>) {
     if (input.defaultQrisSourceId)
       await this.assertQris(input.defaultQrisSourceId);

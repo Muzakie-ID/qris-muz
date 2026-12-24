@@ -261,6 +261,9 @@ export const updateProject = (projectId: string, input: ProjectInput) =>
   patch<Project>(`/admin/projects/${id(projectId)}`, input);
 export const createApiKey = (projectId: string) =>
   post<{ id: string; prefix: string; api_key: string }>(`/admin/projects/${id(projectId)}/api-keys`);
+/** Secret baru hanya dikembalikan sekali di sini; yang lama langsung tidak berlaku. */
+export const rotateWebhookSecret = (projectId: string) =>
+  post<Project & { webhook_secret: string }>(`/admin/projects/${id(projectId)}/webhook-secret`);
 export const revokeApiKey = (keyId: string) => post<void>(`/admin/api-keys/${id(keyId)}/revoke`);
 
 // --- Perangkat ---

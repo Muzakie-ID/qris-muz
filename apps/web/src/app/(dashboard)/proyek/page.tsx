@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
-import { Plus } from "lucide-react";
-import { createApiKeyAction, createProjectAction, revokeApiKeyAction, updateProjectAction } from "@/app/admin-actions";
+import { Plus, RefreshCw } from "lucide-react";
+import {
+  createApiKeyAction,
+  createProjectAction,
+  revokeApiKeyAction,
+  rotateWebhookSecretAction,
+  updateProjectAction,
+} from "@/app/admin-actions";
 import { ActionForm, SubmitButton } from "@/components/admin/action-form";
 import { EmptyState, Pill } from "@/components/admin/list-controls";
 import { Card, PageHeader } from "@/components/ui";
@@ -50,13 +56,26 @@ export default async function ProjectsPage() {
                 <h2 className="text-lg font-medium tracking-[-0.02em]">{p.name}</h2>
                 <span className="font-mono text-xs text-faint">{p.id}</span>
               </div>
-              <ActionForm action={createApiKeyAction} className="flex flex-wrap justify-end gap-2">
-                <input type="hidden" name="project_id" value={p.id} />
-                <SubmitButton className={btnSecondary} pendingLabel="Membuat…">
-                  <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-                  API key baru
-                </SubmitButton>
-              </ActionForm>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-[320px] sm:flex-1">
+                <ActionForm action={createApiKeyAction} className="flex flex-wrap justify-end gap-2">
+                  <input type="hidden" name="project_id" value={p.id} />
+                  <SubmitButton className={btnSecondary} pendingLabel="Membuat…">
+                    <Plus className="size-4" strokeWidth={1.75} aria-hidden />
+                    API key baru
+                  </SubmitButton>
+                </ActionForm>
+                <ActionForm
+                  action={rotateWebhookSecretAction}
+                  confirm={`Buat webhook secret baru untuk ${p.name}? Secret lama langsung tidak berlaku. Pasang yang baru di server proyek dalam 24 jam; webhook yang gagal sementara dicoba ulang sampai saat itu.`}
+                  className="flex flex-wrap justify-end gap-2"
+                >
+                  <input type="hidden" name="project_id" value={p.id} />
+                  <SubmitButton className={btnSecondary} pendingLabel="Membuat…">
+                    <RefreshCw className="size-4" strokeWidth={1.75} aria-hidden />
+                    Webhook secret baru
+                  </SubmitButton>
+                </ActionForm>
+              </div>
             </div>
 
             <dl className="grid grid-cols-1 gap-x-6 border-t border-line-soft px-5 py-3 sm:grid-cols-2">

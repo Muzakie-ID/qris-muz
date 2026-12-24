@@ -41,6 +41,9 @@ export function ActionForm({
       ref.current?.closest("details")?.removeAttribute("open");
       ref.current?.closest("dialog")?.close();
     }
+    // Panel "baru" menutup sendiri begitu daftarnya terisi. Secret yang hanya tampil sekali
+    // tidak boleh ikut tersembunyi sebelum sempat disalin.
+    if (state.secret) ref.current?.closest("details")?.setAttribute("open", "");
   }, [state, resetOnSuccess, closeOnSuccess]);
 
   return (
